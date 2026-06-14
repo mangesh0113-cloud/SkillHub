@@ -1,22 +1,109 @@
 using IdentityService.Infrastructure.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using IdentityService.Infrastructure.Persistence.Context;
+using IdentityService.Infrastructure.Persistence.Seed;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+// Explicit Swagger/OpenAPI setup (configured below)
+// Add MVC controllers
+builder.Services.AddControllers();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// Configure JWT Authentication
+var jwtSection = builder.Configuration.GetSection("Jwt");
+var secret = jwtSection["SecretKey"] ?? string.Empty;
+var issuer = jwtSection["Issuer"] ?? string.Empty;
+var audience = jwtSection["Audience"] ?? string.Empty;
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        options.RequireHttpsMetadata = false;
+    });
+
+// Provide IHttpContextAccessor for infrastructure services
+builder.Services.AddHttpContextAccessor();
+
+// Swagger: add Bearer definition
+builder.Services.AddSwaggerGen(c =>
+{
+    // Add document so /swagger/v1/swagger.json is exposed
+    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "IdentityService API", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Enter 'Bearer {token}'"
+    });
+
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] {}
+        }
+    });
+});
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
+    var context =
+        scope.ServiceProvider
+             .GetRequiredService<IdentityDbContext>();
+
+    // Apply any pending migrations so the DB schema matches the model before seeding
+    await context.Database.MigrateAsync();
+
+    await RoleSeeder.SeedAsync(context);
 }
 
+// Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
+
+// Enable Swagger middleware
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "IdentityService API V1");
+    options.RoutePrefix = string.Empty; // serve UI at app root
+});
+
+// Authentication & Authorization
+app.UseAuthentication();
+app.UseAuthorization();
 
 var summaries = new[]
 {
@@ -36,6 +123,9 @@ app.MapGet("/weatherforecast", () =>
     return forecast;
 })
 .WithName("GetWeatherForecast");
+
+// Map attribute-routed controllers (e.g. AuthController)
+app.MapControllers();
 
 app.Run();
 
