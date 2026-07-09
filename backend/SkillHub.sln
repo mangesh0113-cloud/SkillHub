@@ -15,7 +15,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityService.Tests", "Se
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{B02781EC-E677-4C72-A9B6-DE7681FC74C1}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflow", "workflow", "{8E8F8D86-5967-4C79-A8AF-5D288757DE41}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{8E8F8D86-5967-4C79-A8AF-5D288757DE41}"
 	ProjectSection(SolutionItems) = preProject
 		build.yml = build.yml
 	EndProjectSection
@@ -52,5 +52,8 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{8E8F8D86-5967-4C79-A8AF-5D288757DE41} = {B02781EC-E677-4C72-A9B6-DE7681FC74C1}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {32D527A5-53DD-4D3E-B07A-A80EA4502076}
 	EndGlobalSection
 EndGlobal
