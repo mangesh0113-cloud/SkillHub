@@ -21,13 +21,13 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore NuGet Packages
-        run: dotnet restore SkillHub.sln
+        run: dotnet restore backend/SkillHub.sln
 
       - name: Build Solution
-        run: dotnet build SkillHub.sln --configuration Release --no-restore
+        run: dotnet build backend/SkillHub.sln --configuration Release --no-restore
 
       - name: Publish API
-        run: dotnet publish IdentityService.API/IdentityService.API.csproj --configuration Release --output ./publish --no-build
+        run: dotnet publish backend/IdentityService.API/IdentityService.API.csproj --configuration Release --output ./publish --no-build
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
